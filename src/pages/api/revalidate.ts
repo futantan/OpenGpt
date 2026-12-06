@@ -1,8 +1,15 @@
+import { createHash, timingSafeEqual } from 'crypto'
 import { NextApiHandler } from 'next'
+
+const safeEqual = (a: unknown, b: string | undefined) => {
+  if (typeof a !== 'string' || !b) return false
+
+  return timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
+}
 
 const handler: NextApiHandler = async (req, res) => {
   // Check for secret to confirm this is a valid request
-  if (req.query.secret !== process.env.SERVER_SECRET) {
+  if (!safeEqual(req.query.secret, process.env.SERVER_SECRET)) {
     console.log('revalidate failed, invalid token =========')
     return res.status(401).json({ message: 'Invalid token' })
   }
